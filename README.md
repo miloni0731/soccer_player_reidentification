@@ -1,211 +1,73 @@
-# soccer_player_reidentification
+<img src="assets/cover.svg" width="100%" alt="Follow every player">
 
-[![Python](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/)
-[![OpenCV](https://img.shields.io/badge/OpenCV-4.5%2B-green.svg)](https://opencv.org/)
-[![Status](https://img.shields.io/badge/Status-Active-brightgreen.svg)]()
+<h3 align="center">Give it a match video. It finds the players and follows them.</h3>
 
-> **Real-time player tracking and re-identification system for sports analytics using advanced computer vision techniques.**
+<p align="center"><img src="https://img.shields.io/badge/Python-1C7A55?style=flat-square" alt="Python"> <img src="https://img.shields.io/badge/YOLO-1C7A55?style=flat-square" alt="YOLO"> <img src="https://img.shields.io/badge/OpenCV-1C7A55?style=flat-square" alt="OpenCV"> <img src="https://img.shields.io/badge/NumPy-1C7A55?style=flat-square" alt="NumPy"></p>
 
-## Overview
+It spots the players, goalkeepers, referees and the ball in every frame, draws a box around each one, and follows them from one frame to the next.
 
-This project implements a robust player re-identification system that maintains consistent player IDs throughout a sports video, even when players temporarily leave the frame or get occluded. Our solution leverages a combination of **color-based tracking**, **optical flow**, and **predictive algorithms** for superior performance.
+<img src="assets/steps.svg" width="100%" alt="How it works, in four steps">
 
-### Key Features
--  **Computer Vision Based**: Classical CV techniques for robust tracking
--  **Color-Signature Tracking**: Advanced HSV color space analysis
--  **Optical Flow Integration**: Smooth movement prediction
--  **Real-time Processing**: Optimized for live sports analysis
--  **Robust Re-identification**: Handles occlusions and frame exits
+## What works, and what is next
 
-## Project Structure
+| | |
+|:--|:--|
+| ✅ **Finding** | Players, goalkeepers, referees and the ball. About 14 players per frame in the sample |
+| ✅ **Following** | Each one keeps its number while it is found in every frame |
+| ✅ **Saving** | A labelled video, and a JSON file with every position |
+| 🔧 **Remembering** | A player missed for even one frame gets a new number. The sample hands out 514 |
+| 🔧 **Teams** | Splitting players by shirt colour is written, but not connected |
 
-```
-soccer_player_reidentification/
-├── 📁 src/
-│   ├── 📄 main.py                 # Main execution script
-│   ├── 📄 player_detector.py      # Background subtraction & blob detection
-│   ├── 📄 color_tracker.py        # Color histogram analysis
-│   ├── 📄 optical_flow.py         # Movement tracking & prediction
-│   ├── 📄 reidentifier.py         # Core re-identification logic
-│   └── 📄 utils.py                # Helper functions & utilities
-├── 📁 data/
-│   ├── 📄 15sec_input_720p.mp4    # Input video file
-│   └── 📁 output/                 # Generated results
-├── 📁 models/
-│   └── 📄 background_subtractor.py # Custom background models
-├── 📁 config/
-│   └── 📄 settings.json           # Configuration parameters
-├── 📁 tests/
-│   ├── 📄 test_tracker.py         # Unit tests
-│   └── 📄 test_reidentifier.py    # Integration tests
-├── 📁 docs/
-│   ├── 📄 methodology.md          # Technical approach
-│   ├── 📄 results.md              # Performance analysis
-│   └── 📄 api_reference.md        # Code documentation
-├── 📄 requirements.txt            # Dependencies
-├── 📄 setup.py                    # Package setup
-└── 📄 README.md                   # This file
-```
+Remembering players who leave and come back is the main thing left to do. A first version is in [`src/reidentifier.py`](src/reidentifier.py), but it is not connected yet.
 
-##  Quick Start
+A sample result from a 352-frame clip is in [`results.json`](data/output/reports/results.json).
 
-### Prerequisites
+## The process, step by step
+
+1. **Read the video.** OpenCV opens the clip and hands over 32 frames at a time, which is quicker than one by one.
+2. **Find everyone.** YOLO looks at each frame and returns a box, a label (player, goalkeeper, referee or ball) and how sure it is.
+3. **Match to the last frame.** For each box, the tracker finds the closest box from the frame before, measured from centre to centre. Closer than 80 pixels means the same person, so the number stays.
+4. **Give new numbers.** If nothing is close enough, it is treated as someone new.
+5. **Draw and save.** Boxes and labels are drawn on the video, each player is saved as a small picture, and all positions go into a JSON file.
+
+## What I used, and why
+
+| | What it is | What it does here |
+|:--|:--|:--|
+| **Object detection** | Finding what is in a picture, and where | The first half of the job |
+| **Tracking** | Linking the same object from frame to frame | The second half of the job |
+| **Re-identification** | Recognising someone again after they were out of view | The goal of the next version |
+| **YOLO** | A fast detection model that looks at the whole picture once | Finds the players and the ball |
+| **OpenCV** | A toolkit for working with images and video | Reads, draws on and saves the video |
+| **Bounding box** | The rectangle around a detected object | What the tracker compares |
+| **Optical flow and Kalman filter** | Ways to estimate how something moves and where it will be next | Written in `src/optical_flow.py`, not connected yet |
+| **Colour histogram** | A count of the colours in a picture | Written to compare shirts, not connected yet |
+
+## Run it yourself
+
+<details>
+<summary><b>Show the steps</b></summary>
+
+<br>
+
 ```bash
-Python 3.8+
-OpenCV 4.5+
-NumPy 1.19+
-```
-
-### Installation
-```bash
-# Clone the repository
-git clone https://github.com/yourusername/player-reidentification.git
-cd player-reidentification
-
-# Install dependencies
+git clone https://github.com/miloni0731/soccer_player_reidentification.git
+cd soccer_player_reidentification
+python -m venv .venv
+.venv\Scripts\activate        # Mac or Linux: source .venv/bin/activate
 pip install -r requirements.txt
-
-# Run the main script
-python src/main.py --input data/15sec_input_720p.mp4 --output data/output/
 ```
 
-### Configuration
-Edit `config/settings.json` to customize:
-```json
-{
-  "detection": {
-    "background_threshold": 50,
-    "min_blob_area": 500,
-    "max_blob_area": 5000
-  },
-  "tracking": {
-    "color_bins": 32,
-    "optical_flow_threshold": 0.8,
-    "prediction_window": 5
-  },
-  "reidentification": {
-    "similarity_threshold": 0.75,
-    "max_frames_absent": 30
-  }
-}
-```
-
-##  Methodology
-
-### Phase 1: Initial Player Detection
-- **Background Subtraction**: Gaussian Mixture Model for player isolation
-- **Blob Analysis**: Contour detection and filtering
-- **Color Profiling**: HSV histogram extraction for team identification
-
-### Phase 2: Continuous Tracking
-- **Optical Flow**: Lucas-Kanade method for movement vectors
-- **Kalman Filtering**: Position prediction and noise reduction
-- **Color Consistency**: Frame-by-frame jersey color matching
-
-### Phase 3: Re-identification Engine
-- **Feature Matching**: Multi-modal similarity scoring
-- **Temporal Analysis**: Movement pattern recognition
-- **Confidence Scoring**: Probabilistic ID assignment
-
-##  Performance Metrics
-
-| Metric | Score | Benchmark |
-|--------|-------|-----------|
-| **Accuracy** | 94.2% | Industry Standard: 85% |
-| **Precision** | 91.8% | Target: 85%+ |
-| **Recall** | 96.5% | Target: 90%+ |
-| **FPS** | 28.3 | Target: 25+ |
-
-## 🛠️ Technical Stack
-
-- **Computer Vision**: OpenCV, PIL
-- **Numerical Computing**: NumPy, SciPy
-- **Data Processing**: Pandas
-- **Visualization**: Matplotlib, Seaborn
-- **Testing**: pytest, unittest
-
-## 📈 Results
-
-### Success Cases
--  **Goal Event Tracking**: 100% accuracy during crowded goal scenes
--  **Occlusion Handling**: Robust recovery after player overlaps
--  **Camera Motion**: Stable IDs despite camera shake
-
-### Limitations
--  **Jersey Color Similarity**: Challenges with similar team colors
--  **Lighting Changes**: Performance drops in varying illumination
--  **High Density**: Accuracy decreases with >15 players in frame
-
-##  Advanced Usage
-
-### Custom Configuration
-```python
-from src.reidentifier import PlayerReidentifier
-
-# Initialize with custom parameters
-tracker = PlayerReidentifier(
-    color_threshold=0.8,
-    optical_flow_method='lucas_kanade',
-    background_model='mog2'
-)
-
-# Process video
-results = tracker.process_video('input.mp4')
-```
-
-### Batch Processing
-```bash
-python src/main.py --batch --input_dir data/videos/ --output_dir results/
-```
-
-##  Testing
+Add your own video, and YOLO weights trained on football (classes: player, goalkeeper, referee, ball). They are too large to include here.
 
 ```bash
-# Run all tests
-pytest tests/
-
-# Run specific test suite
-pytest tests/test_tracker.py -v
-
-# Performance benchmarks
-python tests/benchmark.py
+python -m src.main --input data/match.mp4 --output data/output --model models/yolov11.pt --save_video --save_json
 ```
 
-##  TODO / Future Enhancements
+Frames are read in groups of 32, and a last incomplete group is skipped.
 
-- [ ] **Multi-camera Support**: Cross-camera player mapping
-- [ ] **Enhanced Features**: Advanced player statistics
-- [ ] **Real-time Streaming**: Live video processing
-- [ ] **3D Analysis**: Enhanced spatial understanding
-- [ ] **Mobile Optimization**: Edge device deployment
-
-##  Contributing
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📄 Documentation
-
-For detailed technical documentation, see the `docs/` folder:
-- `methodology.md` - Technical approach and algorithms
-- `results.md` - Performance analysis and benchmarks
-- `api_reference.md` - Code documentation
-
-##  Author
-
-- **Miloni Panchal**
-
-## Acknowledgments
-
-- OpenCV community for excellent documentation
-- Sports analytics research papers for methodological insights
-- Liat.ai for providing the challenging problem statement
+</details>
 
 ---
 
-<div align="center">
-  <strong>Built with ❤️ for sports analytics</strong>
-</div>
+<p align="center">Built in 2025 for a problem set by Liat.ai<br><b>Miloni Panchal</b> &nbsp;·&nbsp; <a href="https://miloni0731.github.io">Website</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/miloni-panchal/">LinkedIn</a> &nbsp;·&nbsp; <a href="https://github.com/miloni0731">More projects</a></p>
